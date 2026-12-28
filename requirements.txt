@@ -1,0 +1,12 @@
+# Runtime dependencies for Gesturing (GestureHUD)
+# Recommended Python: 3.11 (compatible with mediapipe 0.10.14)
+
+PyQt6>=6.6.0
+mediapipe==0.10.14
+opencv-python>=4.8.0
+numpy>=1.26.0
+pycaw>=20220416
+comtypes>=1.1.14
+
+# Optional packaging tool (install in clean build venv):
+# pyinstaller>=5.13.2

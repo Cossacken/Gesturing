@@ -1,16 +1,27 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [('icon.ico', '.')]
 binaries = []
-hiddenimports = ['pycaw.pycaw', 'comtypes.client', 'PyQt6.sip']
-tmp_ret = collect_all('numpy')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('cv2')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('mediapipe')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
+hiddenimports = ['pycaw.pycaw', 'comtypes.client', 'PyQt6.sip', 'PyQt6.QtMultimedia']
 
+for pkg in ('cv2', 'mediapipe'):
+    tmp_ret = collect_all(pkg)
+    datas += tmp_ret[0]
+    binaries += tmp_ret[1]
+    hiddenimports += tmp_ret[2]
+
+EXCLUDES = [
+    'PySide6', 'PySide2', 'PyQt5', 'shiboken6',
+    'tkinter', '_tkinter', 'customtkinter',
+    'matplotlib', 'scipy', 'pandas', 'sklearn', 'catboost',
+    'jax', 'jaxlib', 'keras', 'tensorflow', 'opt_einsum',
+    'IPython', 'ipykernel', 'jupyter', 'jupyter_client', 'jupyter_core',
+    'jedi', 'parso', 'zmq', 'tornado', 'prompt_toolkit',
+    'plotly', 'pyarrow', 'openpyxl', 'docx', 'pygame',
+    'vosk', 'sounddevice', 'PIL', 'pyautogui', 'pyscreeze',
+    'pytest', 'unittest',
+]
 
 block_cipher = None
 
@@ -24,7 +35,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=[],
+    excludes=EXCLUDES,
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,
@@ -48,6 +59,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
+    icon=['icon.ico'],
 )
 coll = COLLECT(
     exe,
