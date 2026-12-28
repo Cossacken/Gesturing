@@ -85,8 +85,22 @@ class OneEuroFilter2D:
 class _BoolDebouncer:
     """Подтверждает смену булева состояния только после N подряд идущих кадров."""
 
-    def __init__(self, required_frames: int = 2, initial: bool = False):
+    def __init__(
+        self,
+        required_frames: int = 2,
+        initial: bool = False,
+        required_true_frames: int | None = None,
+        required_false_frames: int | None = None,
+    ):
         self.required_frames = max(1, int(required_frames))
+        self.required_true_frames = max(
+            1,
+            int(required_true_frames if required_true_frames is not None else self.required_frames),
+        )
+        self.required_false_frames = max(
+            1,
+            int(required_false_frames if required_false_frames is not None else self.required_frames),
+        )
         self.state = bool(initial)
         self._candidate = None
         self._frames = 0
@@ -96,7 +110,7 @@ class _BoolDebouncer:
         self._candidate = None
         self._frames = 0
 
-    def update(self, raw_value: bool) -> tuple[bool, bool]:
+    def update(self, raw_value: bool, required_override: int | None = None) -> tuple[bool, bool]:
         raw_value = bool(raw_value)
         if raw_value == self.state:
             self._candidate = None
@@ -109,7 +123,12 @@ class _BoolDebouncer:
             self._candidate = raw_value
             self._frames = 1
 
-        if self._frames >= self.required_frames:
+        if required_override is not None:
+            needed = max(1, int(required_override))
+        else:
+            needed = self.required_true_frames if raw_value else self.required_false_frames
+
+        if self._frames >= needed:
             self.state = raw_value
             self._candidate = None
             self._frames = 0
@@ -158,6 +177,8 @@ class GestureController:
         self.click_debounce = 0.25
         self.drag_hold_threshold = 0.28
         self.deadzone_px = 3.0
+        self.rmb_feedback_sec = 0.40
+        self.rmb_move_freeze_sec = 0.06
 
         # --- ЦВЕТА ЭЛЕМЕНТОВ НА КАДРЕ (RGB / RGBA -> конвертируются в BGR для OpenCV) ---
         self.colors = {
@@ -169,6 +190,7 @@ class GestureController:
             "cursor_active": (0, 255, 0),
             "move": (234, 255, 0),
             "click": (255, 23, 50),
+            "rmb": (0, 253, 255),
             "drag": (255, 23, 50),
             "alt_tab": (255, 23, 50),
             "music_vol": (234, 255, 0),
@@ -221,12 +243,16 @@ class GestureController:
 
         self._cursor_filter = OneEuroFilter2D(min_cutoff=1.4, beta=0.06, d_cutoff=1.0)
         self.last_cursor_pos = None
+        self._prev_thumb_norm: tuple[float, float] | None = None
         self._index_debouncer = _BoolDebouncer(required_frames=2, initial=False)
         self._middle_debouncer = _BoolDebouncer(required_frames=2, initial=False)
         self.index_state = False
         self.index_down_time = None
         self.drag_on = False
         self.last_click = 0.0
+        self._last_right_click: float | None = None
+        self._rmb_feedback_until = 0.0
+        self._rmb_freeze_until = 0.0
 
         # Состояния переключения окон (Alt+Tab)
         self._switch_hold_start: dict[str, float] = {}
@@ -279,8 +305,9 @@ class GestureController:
             self.set_paused(not self.paused)
             return self.paused
 
-    def get_telemetry(self) -> dict:
+    def get_telemetry(self, now: float | None = None) -> dict:
         """Потокобезопасно возвращает текущее состояние контроллера для UI."""
+        ts = time.time() if now is None else float(now)
         with self._state_lock:
             running = self.running
             paused = self.paused
@@ -304,6 +331,8 @@ class GestureController:
                 mode = "CURSOR"
                 if self.drag_on:
                     gesture_state = "DRAG (зажата ЛКМ)"
+                elif ts < self._rmb_feedback_until:
+                    gesture_state = "RMB (правый клик)"
                 elif not self.index_state:
                     gesture_state = "CLICK / жест пальцев"
                 else:
@@ -348,15 +377,22 @@ class GestureController:
         self.release_drag()
         self._cursor_filter.reset()
         self.last_cursor_pos = None
+        self._prev_thumb_norm = None
         self._index_debouncer.reset(False)
         self._middle_debouncer.reset(False)
         self.index_state = False
         self.index_down_time = None
         self._pointer_lost_since = None
+        self._rmb_freeze_until = 0.0
+        self._rmb_feedback_until = 0.0
 
     def reset_mouse_state(self, record_exit: bool = True):
         was_active = self.mouse_active
         self._reset_pointer_only()
+        try:
+            win_input.cancel_pending_clicks(release=True)
+        except Exception:
+            pass
         self.mouse_active = False
         self._activation_frames = 0
         self._mouse_lost_since = None
@@ -423,21 +459,66 @@ class GestureController:
         thumb_to_index = self._dist(lm[TIP.THUMB_TIP], lm[TIP.INDEX_FINGER_MCP]) / size
         thumb_up = (thumb_to_pinky > thumb_ip_to_pinky * 1.06) and (thumb_to_index > 0.36)
 
-        def finger_extended(tip_idx, pip_idx, mcp_idx) -> bool:
+        def finger_extended(
+            tip_idx,
+            pip_idx,
+            mcp_idx,
+            wrist_ratio: float = 1.04,
+            mcp_ratio: float = 1.06,
+            allow_foreshortened: bool = False,
+        ) -> bool:
             tip, pip, mcp = lm[tip_idx], lm[pip_idx], lm[mcp_idx]
-            vertically_up = tip.y < pip.y
-            radially_extended = (
-                self._dist(tip, wrist) > self._dist(pip, wrist) * 1.04
-                and self._dist(tip, mcp) > self._dist(pip, mcp) * 1.06
-            )
-            return vertically_up and radially_extended
+            if not (tip.y < pip.y):
+                return False
+
+            d_tip_w = self._dist(tip, wrist)
+            d_pip_w = self._dist(pip, wrist)
+            d_tip_m = self._dist(tip, mcp)
+            d_pip_m = self._dist(pip, mcp)
+
+            if d_tip_w > d_pip_w * wrist_ratio and d_tip_m > d_pip_m * mcp_ratio:
+                return True
+
+            # При наведении руки в сторону камеры палец перспективно укорачивается
+            # в 2D, хотя остаётся направленным вверх (tip.y < pip.y < mcp.y) и не поджат к ладони.
+            if allow_foreshortened and pip.y < mcp.y:
+                return d_tip_w >= d_pip_w * 0.97 and d_tip_m >= d_pip_m * 0.96
+            return False
 
         return [
             thumb_up,
-            finger_extended(TIP.INDEX_FINGER_TIP, TIP.INDEX_FINGER_PIP, TIP.INDEX_FINGER_MCP),
-            finger_extended(TIP.MIDDLE_FINGER_TIP, TIP.MIDDLE_FINGER_PIP, TIP.MIDDLE_FINGER_MCP),
-            finger_extended(TIP.RING_FINGER_TIP, TIP.RING_FINGER_PIP, TIP.RING_FINGER_MCP),
-            finger_extended(TIP.PINKY_TIP, TIP.PINKY_PIP, TIP.PINKY_MCP),
+            finger_extended(
+                TIP.INDEX_FINGER_TIP,
+                TIP.INDEX_FINGER_PIP,
+                TIP.INDEX_FINGER_MCP,
+                wrist_ratio=1.02,
+                mcp_ratio=1.03,
+                allow_foreshortened=True,
+            ),
+            finger_extended(
+                TIP.MIDDLE_FINGER_TIP,
+                TIP.MIDDLE_FINGER_PIP,
+                TIP.MIDDLE_FINGER_MCP,
+                wrist_ratio=1.00,
+                mcp_ratio=1.00,
+                allow_foreshortened=True,
+            ),
+            finger_extended(
+                TIP.RING_FINGER_TIP,
+                TIP.RING_FINGER_PIP,
+                TIP.RING_FINGER_MCP,
+                wrist_ratio=1.04,
+                mcp_ratio=1.06,
+                allow_foreshortened=False,
+            ),
+            finger_extended(
+                TIP.PINKY_TIP,
+                TIP.PINKY_PIP,
+                TIP.PINKY_MCP,
+                wrist_ratio=1.04,
+                mcp_ratio=1.06,
+                allow_foreshortened=False,
+            ),
         ]
 
     def pinch_dist(self, lm) -> float:
@@ -905,13 +986,82 @@ class GestureController:
                 self._switch_hold_start.pop(stale, None)
                 self._switch_fired.pop(stale, None)
 
+    def _is_pointer_pose(self, lm, f: list[bool], size: float) -> bool:
+        """Проверяет позу указательной руки (безымянный и мизинец согнуты).
+
+        Когда курсор уже ведётся, терпимо относится к лёгкому непроизвольному
+        приподниманию безымянного пальца (f[3]) при сгибании среднего (ПКМ),
+        пока мизинец согнут и рука не показывает жест активации.
+        """
+        if f[4]:
+            return False
+        if not f[3]:
+            return True
+
+        # Для первичного входа в ведение курсора требуем чистую позу (not f[3] and not f[4])
+        if self.last_cursor_pos is None:
+            return False
+        if self.is_activation_gesture(lm, f, size):
+            return False
+
+        # При сгибании среднего пальца безымянный может слегка приподняться из-за сухожильной связи
+        if not f[2]:
+            return True
+
+        ring_tip = lm[TIP.RING_FINGER_TIP]
+        ring_pip = lm[TIP.RING_FINGER_PIP]
+        wrist = lm[TIP.WRIST]
+        ring_clearly_up = (
+            (ring_pip.y - ring_tip.y) > 0.18 * size
+            and self._dist(ring_tip, wrist) > self._dist(ring_pip, wrist) * 1.18
+        )
+        return not ring_clearly_up
+
+    def _eval_middle_finger(
+        self,
+        lm,
+        f: list[bool],
+        size: float,
+        hand_steady: bool,
+    ) -> tuple[bool, int | None]:
+        """Оценивает состояние среднего пальца с гистерезисом и ускоренным откликом на чёткий кивок."""
+        tip = lm[TIP.MIDDLE_FINGER_TIP]
+        pip = lm[TIP.MIDDLE_FINGER_PIP]
+        wrist = lm[TIP.WRIST]
+
+        d_tip_w = self._dist(tip, wrist)
+        d_pip_w = self._dist(pip, wrist)
+
+        if not self._middle_debouncer.state:
+            return bool(f[2]), None
+
+        drop_norm = (tip.y - pip.y) / max(size, 1e-5)
+        mid_bent = (not f[2]) and (drop_norm >= 0.03 or d_tip_w < d_pip_w * 0.96)
+        if not mid_bent:
+            return True, None
+
+        # Чёткий глубокий кивок средним пальцем при поднятом указательном и спокойной руке
+        # подтверждается за 1 кадр, чтобы быстрый кивок не терялся на 15–20 FPS.
+        deep_bend = (drop_norm >= 0.12) and (d_tip_w < d_pip_w * 0.94)
+        if deep_bend and hand_steady and f[1]:
+            return False, 1
+        return False, None
+
     def _handle_mouse(self, pointer_hand, frame, w: int, h: int, pad_l: float, pad_r: float, pad_t: float, pad_b: float, now: float):
         lm = pointer_hand["lm"]
         f = pointer_hand["f"]
+        size = pointer_hand.get("size") or self.hand_size(lm)
 
-        if not f[3] and not f[4]:
+        if self._is_pointer_pose(lm, f, size):
             self._pointer_lost_since = None
             tx, ty = lm[TIP.THUMB_TIP].x, lm[TIP.THUMB_TIP].y
+
+            if self._prev_thumb_norm is None:
+                thumb_step = 0.0
+            else:
+                thumb_step = math.hypot(tx - self._prev_thumb_norm[0], ty - self._prev_thumb_norm[1]) / max(size, 1e-5)
+            self._prev_thumb_norm = (tx, ty)
+            hand_steady = thumb_step < 0.14
 
             # Сглаживание One-Euro фильтром
             beta_scale = float(np.clip(0.8 + (self.mouse_sensitivity - 1.0) * 0.3, 0.6, 1.8))
@@ -961,12 +1111,40 @@ class GestureController:
                     self.last_click = now
                 self.index_down_time = None
 
-            if idx_up or self.drag_on:
+            # Дебаунс среднего пальца (ПКМ) с гистерезисом и отдельной защитой от двойного срабатывания
+            mid_raw, mid_req_override = self._eval_middle_finger(lm, f, size, hand_steady)
+            mid_up, mid_changed = self._middle_debouncer.update(
+                mid_raw,
+                required_override=mid_req_override,
+            )
+            rmb_cooldown_ok = (
+                self._last_right_click is None
+                or (now - self._last_right_click) > self.click_debounce
+            )
+            rmb_triggered = False
+            if mid_changed and not mid_up and idx_up and not self.drag_on and rmb_cooldown_ok:
+                win_input.mouse_click("right")
+                self._last_right_click = now
+                self._rmb_feedback_until = now + self.rmb_feedback_sec
+                self._rmb_freeze_until = now + self.rmb_move_freeze_sec
+                rmb_triggered = True
+
+            # Не отправляем MOVE в кадре ПКМ и на время удержания RIGHTDOWN -> RIGHTUP,
+            # чтобы контекстное меню Windows / браузера не сбрасывалось и не переходило в right-drag.
+            rmb_holding = (
+                rmb_triggered
+                or now < self._rmb_freeze_until
+                or win_input.is_click_pending("right")
+            )
+            if (idx_up or self.drag_on) and not rmb_holding:
                 win_input.move_mouse(self.last_cursor_pos[0], self.last_cursor_pos[1])
 
             if self.drag_on:
                 status_text = "DRAG"
                 status_color = self._bgr("drag")
+            elif now < self._rmb_feedback_until:
+                status_text = "RMB"
+                status_color = self._bgr("rmb")
             elif idx_up:
                 status_text = "MOVE"
                 status_color = self._bgr("move")
@@ -976,13 +1154,11 @@ class GestureController:
 
             cv2.putText(frame, status_text, (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.0, status_color, 2)
             cv2.circle(frame, (int(tx * w), int(ty * h)), 8, self._bgr("move"), -1)
-
-            # Дебаунс среднего пальца (ПКМ) — устраняет случайные правые клики от 1-кадрового дрожания
-            mid_up, mid_changed = self._middle_debouncer.update(bool(f[2]))
-            if mid_changed and not mid_up and (now - self.last_click) > self.click_debounce:
-                win_input.mouse_click("right")
-                self.last_click = now
+            if now < self._rmb_feedback_until:
+                cv2.circle(frame, (int(tx * w), int(ty * h)), 15, self._bgr("rmb"), 2)
         else:
+            if now < self._rmb_feedback_until:
+                cv2.putText(frame, "RMB", (20, 80), cv2.FONT_HERSHEY_SIMPLEX, 1.0, self._bgr("rmb"), 2)
             # Краткая потеря позы указательной руки — ждём grace period перед сбросом drag
             if self._pointer_lost_since is None:
                 self._pointer_lost_since = now

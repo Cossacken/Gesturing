@@ -11,6 +11,7 @@ import ctypes
 from ctypes import wintypes
 import os
 import sys
+import threading
 
 try:
     import winreg
@@ -285,22 +286,92 @@ def move_mouse(x: float, y: float) -> None:
     _send_inputs([inp])
 
 
+_click_lock = threading.Lock()
+_pending_release_timers: dict[str, threading.Timer] = {}
+DEFAULT_RIGHT_CLICK_HOLD_SEC = 0.025
+
+
+def _send_mouse_up(btn: str) -> None:
+    flag = MOUSEEVENTF_LEFTUP if btn == "left" else MOUSEEVENTF_RIGHTUP
+    _send_inputs([_make_mouse_input(flags=flag)])
+
+
+def is_click_pending(button: str = "right") -> bool:
+    """Возвращает True, если кнопка мыши удерживается в ожидании отложенного mouse_up."""
+    btn = "left" if button == "left" else "right"
+    with _click_lock:
+        return btn in _pending_release_timers
+
+
+def cancel_pending_clicks(release: bool = True) -> None:
+    """Отменяет отложенные отпускания кнопок мыши (при необходимости сразу отпуская их)."""
+    with _click_lock:
+        pending = list(_pending_release_timers.items())
+        _pending_release_timers.clear()
+    for btn, timer in pending:
+        timer.cancel()
+        if release:
+            _send_mouse_up(btn)
+
+
 def mouse_down(button: str = "left") -> None:
     flag = MOUSEEVENTF_LEFTDOWN if button == "left" else MOUSEEVENTF_RIGHTDOWN
     _send_inputs([_make_mouse_input(flags=flag)])
 
 
 def mouse_up(button: str = "left") -> None:
-    flag = MOUSEEVENTF_LEFTUP if button == "left" else MOUSEEVENTF_RIGHTUP
-    _send_inputs([_make_mouse_input(flags=flag)])
+    btn = "left" if button == "left" else "right"
+    with _click_lock:
+        timer = _pending_release_timers.pop(btn, None)
+    if timer is not None:
+        timer.cancel()
+    _send_mouse_up(btn)
 
 
-def mouse_click(button: str = "left") -> None:
-    if button == "left":
-        down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
-    else:
-        down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
-    _send_inputs([_make_mouse_input(flags=down), _make_mouse_input(flags=up)])
+def mouse_click(button: str = "left", hold_sec: float | None = None) -> None:
+    """Выполняет клик мыши.
+
+    Для ПКМ по умолчанию разделяет RIGHTDOWN и RIGHTUP короткой паузой (~25 мс)
+    в фоновом таймере без блокировки CV-потока, чтобы рабочий стол Windows,
+    Проводник и браузеры стабильно открывали контекстное меню.
+    """
+    btn = "left" if button == "left" else "right"
+    if hold_sec is None:
+        hold_sec = DEFAULT_RIGHT_CLICK_HOLD_SEC if btn == "right" else 0.0
+
+    if hold_sec <= 0.0:
+        if btn == "left":
+            down, up = MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP
+        else:
+            down, up = MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP
+        _send_inputs([_make_mouse_input(flags=down), _make_mouse_input(flags=up)])
+        return
+
+    with _click_lock:
+        prev_timer = _pending_release_timers.pop(btn, None)
+    if prev_timer is not None:
+        prev_timer.cancel()
+        _send_mouse_up(btn)
+
+    mouse_down(btn)
+
+    timer_ref: list[threading.Timer] = []
+
+    def _release() -> None:
+        should_release = False
+        with _click_lock:
+            if timer_ref and _pending_release_timers.get(btn) is timer_ref[0]:
+                _pending_release_timers.pop(btn, None)
+                should_release = True
+        if should_release:
+            _send_mouse_up(btn)
+
+    timer = threading.Timer(float(hold_sec), _release)
+    timer.daemon = True
+    timer_ref.append(timer)
+    with _click_lock:
+        _pending_release_timers[btn] = timer
+    timer.start()
 
 
 def mouse_scroll(delta: int) -> None:
