@@ -742,17 +742,17 @@ main,
 }
 
 .studio-logo-svg {
-  width: 44px;
-  height: 46px;
+  width: 50px;
+  height: 52px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 10px rgba(0, 253, 255, 0.35));
+  filter: drop-shadow(0 0 10px rgba(0, 253, 255, 0.32));
   transition: filter 0.2s ease, transform 0.2s ease;
 }
 
 .studio-brand-link--compact .studio-logo-svg {
-  width: 34px;
-  height: 36px;
+  width: 38px;
+  height: 40px;
 }
 
 .studio-brand-link:hover .studio-logo-svg,
