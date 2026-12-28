@@ -746,7 +746,7 @@ main,
   height: 52px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 10px rgba(0, 253, 255, 0.32));
+  filter: drop-shadow(0 0 8px rgba(241, 245, 249, 0.24));
   transition: filter 0.2s ease, transform 0.2s ease;
 }
 
@@ -757,7 +757,7 @@ main,
 
 .studio-brand-link:hover .studio-logo-svg,
 .footer-studio-card:hover .studio-logo-svg {
-  filter: drop-shadow(0 0 14px rgba(0, 253, 255, 0.72));
+  filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.55));
   transform: scale(1.04);
 }
 
