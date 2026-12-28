@@ -1,0 +1,23 @@
+# Build artifacts & packaging
+build/
+dist/
+*.egg-info/
+
+# Virtual environments
+build_env/
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# IDE & OS files
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db

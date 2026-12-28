@@ -1,0 +1,16 @@
+{
+    "enable_mouse": true,
+    "enable_music": true,
+    "enable_docs": true,
+    "X_ZONE": 0.52,
+    "Y_ZONE": 0.51,
+    "music_cooldown": 1.1,
+    "music_smooth": 0.48,
+    "zoom_cooldown": 0.20000000000000018,
+    "scroll_sens": 0.0002000000000000001,
+    "zoom_thresh": 0.03,
+    "pad_size": 0.6,
+    "mouse_sensitivity": 1.8,
+    "hud_x": 76,
+    "hud_y": 59
+}
