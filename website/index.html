@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#240202" />
+  <meta
+    name="description"
+    content="Gesturing (GestureHUD) — управление компьютером жестами рук через вебкамеру без облаков и задержек. Замена мыши и ежедневная тренировка мелкой моторики от Goyda Digital Studio."
+  />
+  <title>GESTURING (GestureHUD) — Управление ПК жестами | Goyda Digital Studio</title>
+
+  <link rel="icon" type="image/png" href="./assets/app-icon.png" />
+  <link rel="apple-touch-icon" href="./assets/app-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Tektur:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="./css/styles.css" />
+  <noscript>
+    <style>
+      #boot-preloader { display: none !important; }
+      .reveal { opacity: 1 !important; transform: none !important; }
+    </style>
+  </noscript>
+</head>
+<body class="is-preloading">
+  <!-- Декоративная фоновая HUD-сетка и сканлайны -->
+  <div class="hud-backdrop" aria-hidden="true">
+    <div class="hud-grid"></div>
+    <div class="hud-scanlines"></div>
+    <div class="hud-vignette"></div>
+  </div>
+
+  <!-- =========================================================
+       ЗАГРУЗОЧНЫЙ ЭКРАН (CYBERPUNK BOOT PRELOADER)
+       ========================================================= -->
+  <div
+    id="boot-preloader"
+    class="preloader"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Загрузка системы GestureHUD"
+  >
+    <div class="preloader__scanlines" aria-hidden="true"></div>
+    <div class="preloader__frame chamfer-box chamfer-box--cyan">
+      <div class="preloader__frame-inner">
+        <div class="preloader__topbar">
+          <span class="mono-tag mono-tag--cyan">● BOOT SEQUENCE // WIN64</span>
+          <button
+            type="button"
+            id="btn-skip-intro"
+            class="hud-btn hud-btn--ghost hud-btn--sm"
+            aria-label="Пропустить загрузочный экран"
+          >
+            Пропустить [ESC]
+          </button>
+        </div>
+
+        <div class="preloader__hero">
+          <div class="preloader__icon-wrap">
+            <img
+              src="./assets/app-icon.png"
+              alt="Иконка Gesturing"
+              width="84"
+              height="84"
+              class="preloader__icon"
+            />
+            <span class="preloader__icon-ring" aria-hidden="true"></span>
+          </div>
+
+          <div class="preloader__brand">
+            <div class="preloader__title glitch-text" data-text="GESTURING">GESTURING</div>
+            <div class="preloader__subtitle">GestureHUD // Optical Input Interface</div>
+          </div>
+        </div>
+
+        <div class="preloader__terminal" aria-live="polite">
+          <div class="preloader__terminal-hdr">
+            <span>SYS://GESTURE_CORE.EXE</span>
+            <span id="boot-status-pill" class="boot-pill">BOOTING</span>
+          </div>
+          <ul id="boot-log-list" class="preloader__log"></ul>
+        </div>
+
+        <div class="preloader__progress-block">
+          <div class="preloader__progress-meta">
+            <span id="boot-phase-label">Инициализация компьютерного зрения...</span>
+            <span id="boot-percent" class="mono-num">0%</span>
+          </div>
+          <div class="hud-bar hud-bar--cyan hud-bar--lg" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="boot-progressbar">
+            <div id="boot-progress-fill" class="hud-bar__fill"></div>
+          </div>
+        </div>
+
+        <div class="preloader__footer">
+          <!-- Слот под логотип студии: замените простым добавлением website/assets/studio-logo.png -->
+          <div class="studio-logo-slot studio-logo-slot--compact" data-studio-slot>
+            <img
+              class="studio-logo-slot__img"
+              alt="Goyda Digital Studio"
+              hidden
+            />
+            <div class="studio-logo-slot__fallback" aria-label="Goyda Digital Studio">
+              <svg class="studio-mark" viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
+                <polygon points="8,1 35,1 35,28 28,35 1,35 1,8" fill="#240202" stroke="#00fdff" stroke-width="1.6" />
+                <polygon points="10,9 26,9 26,13 14,13 14,23 22,23 22,19 18,19 18,16 26,16 26,27 10,27" fill="#00fdff" />
+                <rect x="27" y="6" width="3" height="3" fill="#ff1732" />
+              </svg>
+              <span class="studio-fallback-text">
+                <strong>GOYDA</strong>
+                <small>DIGITAL STUDIO</small>
+              </span>
+            </div>
+          </div>
+
+          <span class="preloader__hint">100% LOCAL CV · ZERO CLOUD</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ШАПКА НАВИГАЦИИ (HUD HEADER)
+       ========================================================= -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="brand-link" aria-label="Gesturing — на главную">
+        <img src="./assets/app-icon.png" alt="" width="34" height="34" class="brand-link__icon" />
+        <span class="brand-link__text">
+          <span class="brand-link__name">● GESTURING</span>
+          <span class="brand-link__sub">GestureHUD</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Основная навигация">
+        <a href="#simulator" class="nav-link">Симулятор</a>
+        <a href="#gestures" class="nav-link">Карта жестов</a>
+        <a href="#science" class="nav-link">Научная база</a>
+        <a href="#engineering" class="nav-link">Технологии</a>
+        <a href="#download" class="nav-link">Скачать</a>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="hud-btn hud-btn--ghost hud-btn--sm"
+          data-replay-intro
+          title="Повторить экран загрузки"
+        >
+          ↻ Интро
+        </button>
+        <a href="#download" class="hud-btn hud-btn--cyan hud-btn--sm">
+          Получить
+        </a>
+        <button
+          type="button"
+          class="nav-burger"
+          id="nav-burger"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="Открыть меню навигации"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         СЕКЦИЯ 1: HERO + ИНТЕРАКТИВНЫЙ СИМУЛЯТОР GESTUREHUD
+         ========================================================= -->
+    <section class="section hero" id="simulator">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">
+            <span class="status-dot"></span>
+            <span>WINDOWS 10/11 · MEDIAPIPE HANDS · 100% ЛОКАЛЬНО</span>
+          </div>
+
+          <h1 class="hero-title glitch-text" data-text="GESTURING">
+            GESTURING
+          </h1>
+          <p class="hero-subtitle-tag">GestureHUD — оптическое управление компьютером</p>
+
+          <p class="hero-lead">
+            Замените привычную мышь точными жестами рук через обычную вебкамеру —
+            и превратите рутинную работу за ПК в ежедневную мягкую тренировку мозга
+            через мелкую моторику пальцев.
+          </p>
+
+          <div class="hero-cta">
+            <a href="#gestures" class="hud-btn hud-btn--cyan">
+              Как это работает
+            </a>
+            <a href="#science" class="hud-btn hud-btn--outline">
+              Научная база
+            </a>
+          </div>
+
+          <div class="hero-metrics">
+            <div class="metric-chip chamfer-box chamfer-box--subtle">
+              <div class="metric-chip__inner">
+                <span class="metric-chip__val">3 модуля</span>
+                <span class="metric-chip__lbl">Курсор · Музыка · Документы</span>
+              </div>
+            </div>
+            <div class="metric-chip chamfer-box chamfer-box--subtle">
+              <div class="metric-chip__inner">
+                <span class="metric-chip__val">One-Euro</span>
+                <span class="metric-chip__lbl">Плавный курсор без дрожи</span>
+              </div>
+            </div>
+            <div class="metric-chip chamfer-box chamfer-box--subtle">
+              <div class="metric-chip__inner">
+                <span class="metric-chip__val">0 Байт</span>
+                <span class="metric-chip__lbl">Видео не покидает ПК</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Интерактивное окно-симулятор 1:1 в стиле GestureHUD -->
+        <div class="hero-sim-wrap">
+          <div class="hud-window chamfer-box chamfer-box--crimson" id="hud-sim-window">
+            <div class="hud-window__inner">
+              <!-- Кастомная шапка окна (как в qt_hud_app.py) -->
+              <div class="hud-win-bar">
+                <div class="hud-win-bar__left">
+                  <span class="hud-win-badge">● GESTURING</span>
+                  <span class="hud-win-studio">Goyda Digital Studio</span>
+                </div>
+                <div class="hud-win-bar__right">
+                  <span class="hud-status-pill" id="sim-mode-pill">CURSOR</span>
+                  <button
+                    type="button"
+                    class="hud-win-btn"
+                    id="sim-pause-btn"
+                    title="Пауза жестов (Ctrl+Alt+G)"
+                    aria-pressed="false"
+                  >
+                    ⏸
+                  </button>
+                  <button
+                    type="button"
+                    class="hud-win-btn"
+                    id="sim-auto-btn"
+                    title="Переключить демо-режим"
+                    aria-pressed="true"
+                  >
+                    AUTO
+                  </button>
+                </div>
+              </div>
+
+              <!-- Темный вьюпорт камеры (#0a0e16) -->
+              <div class="sim-viewport-wrap">
+                <canvas
+                  id="hud-sim-canvas"
+                  class="sim-canvas"
+                  width="640"
+                  height="400"
+                  aria-label="Интерактивный симулятор окна GestureHUD: двигайте мышью, кликайте ЛКМ, удерживайте для Drag и кликайте ПКМ"
+                ></canvas>
+
+                <div class="sim-overlay-badges">
+                  <span class="sim-action-badge sim-action-badge--move" id="sim-action-badge">MOVE</span>
+                  <span class="sim-source-pill" id="sim-source-pill">АВТО-ДЕМО · НАВЕДИТЕ КУРСОР</span>
+                </div>
+
+                <div class="sim-viewport-hint" id="sim-viewport-hint">
+                  Двигайте внутри рамки <code>pad_size</code> · ЛКМ = <strong>CLICK</strong> · Зажать = <strong>DRAG</strong> · ПКМ = <strong>RMB</strong> · Колесо = <strong>VOL</strong>
+                </div>
+              </div>
+
+              <!-- Кнопки быстрого теста (удобно на тач-экранах и для знакомства) -->
+              <div class="sim-quick-actions" role="group" aria-label="Симуляция жестов">
+                <button type="button" class="sim-pill-btn is-active" data-sim-trigger="move">MOVE</button>
+                <button type="button" class="sim-pill-btn" data-sim-trigger="click">CLICK (ЛКМ)</button>
+                <button type="button" class="sim-pill-btn" data-sim-trigger="drag">DRAG (≥0.28с)</button>
+                <button type="button" class="sim-pill-btn" data-sim-trigger="rmb">RMB (ПКМ)</button>
+              </div>
+
+              <!-- Нижняя панель телеметрии в стиле CompactHudWidget -->
+              <div class="sim-telemetry-bar">
+                <div class="sim-telemetry-top">
+                  <span class="sim-gesture-live" id="sim-gesture-live">Жест: MOVE (наведение)</span>
+                  <span class="sim-fps-readout" id="sim-fps-readout">60 FPS · Рук: 2 · pad 70%</span>
+                </div>
+
+                <div class="sim-bars-grid">
+                  <label class="sim-meter">
+                    <span class="sim-meter__head">
+                      <span class="sim-meter__name">Sens</span>
+                      <span class="sim-meter__val mono-num" id="sim-sens-val">x1.2</span>
+                    </span>
+                    <input
+                      type="range"
+                      id="sim-sens-slider"
+                      class="hud-slider hud-slider--cyan"
+                      min="5"
+                      max="30"
+                      value="12"
+                      aria-label="Чувствительность курсора"
+                    />
+                  </label>
+
+                  <label class="sim-meter">
+                    <span class="sim-meter__head">
+                      <span class="sim-meter__name">Vol</span>
+                      <span class="sim-meter__val mono-num" id="sim-vol-val">64%</span>
+                    </span>
+                    <input
+                      type="range"
+                      id="sim-vol-slider"
+                      class="hud-slider hud-slider--crimson"
+                      min="0"
+                      max="100"
+                      value="64"
+                      aria-label="Системная громкость"
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         СЕКЦИЯ 2: ИНТЕРАКТИВНАЯ КАРТА ЖЕСТОВ И ЗОН
+         ========================================================= -->
+    <section class="section" id="gestures">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">● GESTURE_MAP // INTERACTIVE</span>
+          <h2 class="section-title glitch-hover" data-text="Интерактивная карта жестов и зон">
+            Интерактивная карта жестов и зон
+          </h2>
+          <p class="section-desc">
+            Кадр камеры разделён на логические зоны — это исключает конфликты между модулями.
+            Выберите модуль и нажмите на любой жест, чтобы увидеть активную зону, положение пальцев и шкалу удержания.
+          </p>
+        </div>
+
+        <!-- Вкладки 3 реальных модулей -->
+        <div class="module-tabs reveal" role="tablist" aria-label="Модули управления жестами">
+          <button
+            type="button"
+            class="module-tab is-active"
+            role="tab"
+            aria-selected="true"
+            data-module-tab="cursor"
+            id="tab-cursor"
+          >
+            <span class="module-tab__code">01</span>
+            <span class="module-tab__label">Курсор и окна</span>
+            <span class="module-tab__meta">Приоритет · 2 руки</span>
+          </button>
+          <button
+            type="button"
+            class="module-tab"
+            role="tab"
+            aria-selected="false"
+            data-module-tab="music"
+            id="tab-music"
+          >
+            <span class="module-tab__code">02</span>
+            <span class="module-tab__label">Музыка и громкость</span>
+            <span class="module-tab__meta">Левая верхняя зона</span>
+          </button>
+          <button
+            type="button"
+            class="module-tab"
+            role="tab"
+            aria-selected="false"
+            data-module-tab="docs"
+            id="tab-docs"
+          >
+            <span class="module-tab__code">03</span>
+            <span class="module-tab__label">Документы и браузер</span>
+            <span class="module-tab__meta">Правая верхняя зона</span>
+          </button>
+        </div>
+
+        <div class="gesture-explorer reveal">
+          <!-- Левая часть: интерактивная схема кадра камеры -->
+          <div class="zone-stage-card chamfer-box chamfer-box--cyan">
+            <div class="zone-stage-card__inner">
+              <div class="zone-stage-header">
+                <span class="mono-tag mono-tag--cyan" id="zone-active-badge">ZONE: CENTRAL PAD (70%)</span>
+                <span class="zone-stage-coords" id="zone-coords-readout">X_ZONE = 0.50 · Y_ZONE = 0.50</span>
+              </div>
+
+              <!-- Схема кадра (кликабельные зоны + подсветка) -->
+              <div class="frame-schematic" id="frame-schematic" aria-label="Схема зон кадра камеры">
+                <!-- Верхняя левая: МУЗЫКА -->
+                <button
+                  type="button"
+                  class="zone-region zone-region--music"
+                  data-zone-id="music"
+                  aria-label="Перейти к зоне Музыки (слева от X_ZONE, выше Y_ZONE)"
+                >
+                  <span class="zone-region__title">MUSIC</span>
+                  <span class="zone-region__sub">x &lt; X_ZONE · y &lt; Y_ZONE</span>
+                </button>
+
+                <!-- Верхняя правая: ДОКУМЕНТЫ -->
+                <button
+                  type="button"
+                  class="zone-region zone-region--docs"
+                  data-zone-id="docs"
+                  aria-label="Перейти к зоне Документов (справа от X_ZONE, выше Y_ZONE)"
+                >
+                  <span class="zone-region__title">DOCUMENTS</span>
+                  <span class="zone-region__sub">x ≥ X_ZONE · y &lt; Y_ZONE</span>
+                </button>
+
+                <!-- Нижняя зона покоя -->
+                <div class="zone-region zone-region--rest" data-zone-id="rest">
+                  <span class="zone-region__title">ЗОНА ПОКОЯ (НИЖЕ Y_ZONE)</span>
+                  <span class="zone-region__sub">Музыка и Документы игнорируются — «Raise hand!»</span>
+                </div>
+
+                <!-- Линии X_ZONE и Y_ZONE -->
+                <div class="zone-axis zone-axis--x" aria-hidden="true">
+                  <span class="zone-axis__tag">X_ZONE (0.50)</span>
+                </div>
+                <div class="zone-axis zone-axis--y" aria-hidden="true">
+                  <span class="zone-axis__tag">Y_ZONE (0.50)</span>
+                </div>
+
+                <!-- Половины экрана для Alt+Tab / Alt+Shift+Tab -->
+                <div class="zone-split-highlight zone-split-highlight--left" id="zone-split-left" aria-hidden="true">
+                  <span>ALT+SHIFT+TAB</span>
+                </div>
+                <div class="zone-split-highlight zone-split-highlight--right" id="zone-split-right" aria-hidden="true">
+                  <span>ALT+TAB</span>
+                </div>
+
+                <!-- Центральная бирюзовая рамка pad_size -->
+                <button
+                  type="button"
+                  class="zone-pad"
+                  data-zone-id="pad"
+                  aria-label="Центральная рабочая область тачпада pad_size"
+                >
+                  <span class="zone-pad__label">PAD_SIZE (70%) · ТАЧПАД КУРСОРА</span>
+                  <span class="zone-pad__corner zone-pad__corner--tl" aria-hidden="true"></span>
+                  <span class="zone-pad__corner zone-pad__corner--tr" aria-hidden="true"></span>
+                  <span class="zone-pad__corner zone-pad__corner--bl" aria-hidden="true"></span>
+                  <span class="zone-pad__corner zone-pad__corner--br" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <!-- Шкала удержания (hold_bar) — отдельной полосой под схемой без перекрытия зон -->
+              <div class="zone-hold-hud" id="zone-hold-hud" aria-live="polite">
+                <div class="zone-hold-hud__top">
+                  <span id="zone-hold-cmd">CURSOR ACTIVE</span>
+                  <span id="zone-hold-time" class="mono-num">0.22 с</span>
+                </div>
+                <div class="hud-bar hud-bar--cyan">
+                  <div class="hud-bar__fill" id="zone-hold-fill"></div>
+                </div>
+                <div class="zone-hold-hud__status" id="zone-hold-status">Нажмите жест справа, чтобы запустить цикл удержания</div>
+              </div>
+
+              <!-- Карточка детального описания выбранного жеста -->
+              <div class="gesture-detail-panel" id="gesture-detail-panel">
+                <div class="gesture-detail__head">
+                  <div>
+                    <span class="mono-tag mono-tag--crimson" id="detail-badge">ENABLE_MOUSE</span>
+                    <h3 class="gesture-detail__title" id="detail-title">Активация курсора</h3>
+                  </div>
+                  <button
+                    type="button"
+                    class="hud-btn hud-btn--ghost hud-btn--sm"
+                    id="btn-replay-hold"
+                    title="Повторить анимацию удержания"
+                  >
+                    ▶ Симулировать
+                  </button>
+                </div>
+
+                <p class="gesture-detail__desc" id="detail-desc"></p>
+
+                <div class="gesture-detail__meta">
+                  <div class="finger-readout" id="detail-fingers" aria-label="Положение пальцев"></div>
+                  <div class="gesture-specs" id="detail-specs"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Правая часть: список жестов активного модуля -->
+          <div class="gesture-list-panel" id="gesture-list" role="tabpanel" aria-labelledby="tab-cursor">
+            <!-- Заполняется динамически из js/gesture-map.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         СЕКЦИЯ 3: НАУЧНОЕ ОБОСНОВАНИЕ
+         ========================================================= -->
+    <section class="section section--tinted" id="science">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">● NEUROSCIENCE // EVIDENCE BASE</span>
+          <h2 class="section-title glitch-hover" data-text="Мелкая моторика и когнитивная активность">
+            Мелкая моторика и когнитивная активность
+          </h2>
+          <p class="section-desc">
+            Почему управление ПК жестами пальцев — это не просто альтернатива мышке, а осмысленная
+            нейрокогнитивная привычка, встроенная в ваш обычный рабочий день.
+          </p>
+        </div>
+
+        <!-- Цепочка: Проблема → Механизм → Практика -->
+        <div class="science-chain reveal">
+          <article class="chain-card chamfer-box chamfer-box--crimson">
+            <div class="chain-card__inner">
+              <div class="chain-card__step">01 // ПРОБЛЕМА</div>
+              <h3 class="chain-card__title">Пассивная работа за ПК и гиподинамия</h3>
+              <p class="chain-card__text">
+                Многочасовая статичная работа с однообразными микродвижениями кисти на мышке
+                поддерживает малоподвижный паттерн. Мета-анализы показывают статистически значимую
+                связь длительного сидячего поведения с повышенным риском когнитивного снижения.
+              </p>
+            </div>
+          </article>
+
+          <article class="chain-card chamfer-box chamfer-box--cyan">
+            <div class="chain-card__inner">
+              <div class="chain-card__step">02 // МЕХАНИЗМ</div>
+              <h3 class="chain-card__title">Моторная кора, dlPFC и мозжечок</h3>
+              <p class="chain-card__text">
+                Кисть и пальцы занимают непропорционально огромную площадь в первичной моторной
+                и соматосенсорной коре мозга. Координированные и последовательные движения пальцев
+                одновременно вовлекают моторную кору, дорсолатеральную префронтальную кору (dlPFC),
+                отвечающую за исполнительные функции, и мозжечок.
+              </p>
+            </div>
+          </article>
+
+          <article class="chain-card chamfer-box chamfer-box--amber">
+            <div class="chain-card__inner">
+              <div class="chain-card__step">03 // ПРАКТИКА</div>
+              <h3 class="chain-card__title">Микронагрузка без отрыва от задач</h3>
+              <p class="chain-card__text">
+                Вместо отдельных тренажёров, на которые редко хватает времени, Gesturing встраивает
+                двуручную координацию и дифференциацию пальцев (активация, щипок, «шака», скролл,
+                клики) прямо в повседневное переключение окон, чтение документов и работу с медиа.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <!-- Ключевые цифры из исследований -->
+        <div class="science-stats reveal" aria-label="Ключевые показатели исследований">
+          <div class="stat-tile chamfer-box chamfer-box--subtle">
+            <div class="stat-tile__inner">
+              <span class="stat-tile__num">81 791</span>
+              <span class="stat-tile__label">участник в мета-анализе связи гиподинамии и когнитивного снижения</span>
+              <span class="stat-tile__ref">Cai et al., 2023</span>
+            </div>
+          </div>
+
+          <div class="stat-tile chamfer-box chamfer-box--subtle">
+            <div class="stat-tile__inner">
+              <span class="stat-tile__num stat-tile__num--crimson">OR = 1.69</span>
+              <span class="stat-tile__label">повышенный риск когнитивных нарушений при сидячем образе жизни (MCI: OR = 1.34)</span>
+              <span class="stat-tile__ref">Frontiers in Neuroscience</span>
+            </div>
+          </div>
+
+          <div class="stat-tile chamfer-box chamfer-box--subtle">
+            <div class="stat-tile__inner">
+              <span class="stat-tile__num">10 мин/день</span>
+              <span class="stat-tile__label">последовательных движений пальцев за 4 недели вызывают измеримую нейропластичность dlPFC</span>
+              <span class="stat-tile__ref">Sale, Reid et al., 2017</span>
+            </div>
+          </div>
+
+          <div class="stat-tile chamfer-box chamfer-box--subtle">
+            <div class="stat-tile__inner">
+              <span class="stat-tile__num stat-tile__num--amber">МРТ + РКИ</span>
+              <span class="stat-tile__label">подтверждённая связь мелкой моторики с гиппокампом, моторной корой и префронтальной активностью</span>
+              <span class="stat-tile__ref">Yang et al., 2025 · Seol et al., 2023</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Карточки всех 5 проверенных научных статей -->
+        <div class="papers-header reveal">
+          <h3 class="papers-heading">Проверенная база публикаций (5 рецензируемых источников)</h3>
+          <span class="mono-tag mono-tag--cyan">PEER-REVIEWED · DOI VERIFIED</span>
+        </div>
+
+        <div class="papers-grid reveal">
+          <!-- Статья 1 -->
+          <article class="paper-card chamfer-box chamfer-box--subtle">
+            <div class="paper-card__inner">
+              <div class="paper-card__meta">
+                <span class="paper-index">01</span>
+                <span class="paper-journal">Frontiers in Neuroscience · 2023</span>
+              </div>
+              <h4 class="paper-card__authors">Cai et al. (2023)</h4>
+              <p class="paper-card__finding">
+                Крупный мета-анализ (<strong>81 791 участник</strong>) выявил устойчивую связь
+                малоподвижного образа жизни со снижением когнитивных функций: отношение шансов
+                <strong>OR = 1.69</strong> для когнитивных нарушений и <strong>OR = 1.34</strong>
+                для умеренных когнитивных расстройств (MCI).
+              </p>
+              <div class="paper-card__links">
+                <a
+                  href="https://doi.org/10.3389/fnins.2023.1221990"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link"
+                >
+                  DOI: 10.3389/fnins.2023.1221990 ↗
+                </a>
+                <a
+                  href="https://pubmed.ncbi.nlm.nih.gov/37600015/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link paper-link--secondary"
+                >
+                  PubMed ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Статья 2 -->
+          <article class="paper-card chamfer-box chamfer-box--subtle">
+            <div class="paper-card__inner">
+              <div class="paper-card__meta">
+                <span class="paper-index">02</span>
+                <span class="paper-journal">EBioMedicine · 2025</span>
+              </div>
+              <h4 class="paper-card__authors">Yang et al. (2025) — Rhineland Study</h4>
+              <p class="paper-card__finding">
+                Популяционное МРТ-исследование <em>Rhineland Study</em> показало прямую связь между
+                точностью мелкой моторики рук и структурными показателями мозга, включая объём
+                гиппокампа и целостность моторной коры.
+              </p>
+              <div class="paper-card__links">
+                <a
+                  href="https://doi.org/10.1016/j.ebiom.2025.105771"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link"
+                >
+                  DOI: 10.1016/j.ebiom.2025.105771 ↗
+                </a>
+                <a
+                  href="https://pubmed.ncbi.nlm.nih.gov/40403697/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link paper-link--secondary"
+                >
+                  PubMed ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Статья 3 -->
+          <article class="paper-card chamfer-box chamfer-box--subtle">
+            <div class="paper-card__inner">
+              <div class="paper-card__meta">
+                <span class="paper-index">03</span>
+                <span class="paper-journal">European Review of Aging and Physical Activity · 2023</span>
+              </div>
+              <h4 class="paper-card__authors">Seol et al. (2023)</h4>
+              <p class="paper-card__finding">
+                Рандомизированное контролируемое исследование (РКИ): регулярные домашние упражнения
+                на мелкую моторику кистей и пальцев достоверно улучшают исполнительные функции
+                и повышают активность префронтальной коры.
+              </p>
+              <div class="paper-card__links">
+                <a
+                  href="https://doi.org/10.1186/s11556-023-00319-2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link"
+                >
+                  DOI: 10.1186/s11556-023-00319-2 ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Статья 4 -->
+          <article class="paper-card chamfer-box chamfer-box--subtle">
+            <div class="paper-card__inner">
+              <div class="paper-card__meta">
+                <span class="paper-index">04</span>
+                <span class="paper-journal">Human Brain Mapping · 2017</span>
+              </div>
+              <h4 class="paper-card__authors">Sale, Reid et al. (2017)</h4>
+              <p class="paper-card__finding">
+                Всего <strong>10 минут в день</strong> тренировок последовательных движений пальцев
+                в течение <strong>4 недель</strong> вызывают измеримую нейропластичность и изменения
+                толщины первичной моторной и дорсолатеральной префронтальной коры (<strong>dlPFC</strong>).
+              </p>
+              <div class="paper-card__links">
+                <a
+                  href="https://doi.org/10.1002/hbm.23710"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link"
+                >
+                  DOI: 10.1002/hbm.23710 ↗
+                </a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Статья 5 -->
+          <article class="paper-card paper-card--wide chamfer-box chamfer-box--subtle">
+            <div class="paper-card__inner">
+              <div class="paper-card__meta">
+                <span class="paper-index">05</span>
+                <span class="paper-journal">Neuron · 2011</span>
+              </div>
+              <h4 class="paper-card__authors">Dayan &amp; Cohen (2011)</h4>
+              <p class="paper-card__finding">
+                Фундаментальный обзор механизмов нейропластичности при обучении двигательным навыкам
+                пальцев: описывает быструю и медленную фазы перестройки кортико-стриато-мозжечковых
+                сетей при регулярном освоении точных моторных последовательностей.
+              </p>
+              <div class="paper-card__links">
+                <a
+                  href="https://doi.org/10.1016/j.neuron.2011.10.008"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link"
+                >
+                  DOI: 10.1016/j.neuron.2011.10.008 ↗
+                </a>
+                <a
+                  href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3217208/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="paper-link paper-link--secondary"
+                >
+                  PubMed Central (Полный текст) ↗
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Дисклеймер -->
+        <aside class="disclaimer-box chamfer-box chamfer-box--amber reveal" role="note" aria-label="Важное примечание">
+          <div class="disclaimer-box__inner">
+            <span class="disclaimer-box__icon" aria-hidden="true">⚠</span>
+            <p class="disclaimer-box__text">
+              <strong>Важное уточнение:</strong> Gesturing (GestureHUD) — это инструмент активного
+              взаимодействия с компьютером и профилактической когнитивно-моторной нагрузки,
+              <strong>а не медицинское изделие</strong>. Приложение не предназначено для диагностики,
+              лечения или медицинской реабилитации заболеваний.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         СЕКЦИЯ 4: ИНЖЕНЕРНЫЕ ФИШКИ И ПРИВАТНОСТЬ
+         ========================================================= -->
+    <section class="section" id="engineering">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-kicker">● ARCHITECTURE // ZERO-LATENCY &amp; PRIVACY</span>
+          <h2 class="section-title glitch-hover" data-text="Инженерная точность и приватность">
+            Инженерная точность и приватность
+          </h2>
+          <p class="section-desc">
+            Спроектировано для повседневного использования: без «фантомных» рук, без подёргиваний
+            курсора и без отправки данных с камеры на сторонние серверы.
+          </p>
+        </div>
+
+        <!-- Флагманская карточка приватности -->
+        <div class="privacy-banner chamfer-box chamfer-box--cyan reveal">
+          <div class="privacy-banner__inner">
+            <div class="privacy-banner__badge">
+              <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
+                <polygon points="24,3 42,10 42,24 24,45 6,24 6,10" fill="rgba(0,253,255,0.12)" stroke="#00fdff" stroke-width="2" />
+                <path d="M16 24l5 5 11-11" fill="none" stroke="#00fdff" stroke-width="2.6" stroke-linecap="square" />
+              </svg>
+            </div>
+            <div class="privacy-banner__content">
+              <div class="mono-tag mono-tag--cyan">PRIVACY SHIELD // OFFLINE FIRST</div>
+              <h3 class="privacy-banner__title">100% локальная обработка видео на вашем ПК</h3>
+              <p class="privacy-banner__text">
+                Видеопоток с вебкамеры обрабатывается исключительно в оперативной памяти вашего
+                компьютера через локальный движок OpenCV + MediaPipe Hands. Приложение не записывает
+                видео на диск, не требует аккаунта и не отправляет ни одного кадра в сеть.
+              </p>
+            </div>
+            <div class="privacy-banner__stats">
+              <div><strong class="mono-num">0 KB</strong><span>сетевого трафика</span></div>
+              <div><strong class="mono-num">0 REC</strong><span>без записи видео</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Сетка инженерных карточек -->
+        <div class="features-grid reveal">
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">WIN32 // CTYPES</span>
+              <h3 class="feature-card__title">Нативный Windows SendInput</h3>
+              <p class="feature-card__text">
+                Прямые вызовы Win32 API через <code>ctypes</code> (без прослойки <code>pyautogui</code>):
+                мгновенное перемещение курсора, клики, удержание Drag, плавный скролл, медиа-клавиши и <code>Alt+Tab</code>.
+              </p>
+            </div>
+          </article>
+
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">DSP // SMOOTHING</span>
+              <h3 class="feature-card__title">Адаптивный фильтр One-Euro</h3>
+              <p class="feature-card__text">
+                Двумерный <code>OneEuroFilter2D</code> в связке с мёртвой зоной 3 px гасит
+                микродрожание пальцев при точном прицеливании и мгновенно ускоряется при быстром переводе курсора.
+              </p>
+            </div>
+          </article>
+
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">CV // SHIELD</span>
+              <h3 class="feature-card__title">Анти-фантомная фильтрация</h3>
+              <p class="feature-card__text">
+                Многоступенчатая защита от ложных рук на фоне: порог уверенности MediaPipe,
+                контроль размера ладони, подтверждение по кадрам, <code>grace period</code> 0.22 с и пауза после выхода из курсора.
+              </p>
+            </div>
+          </article>
+
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">OVERLAY // 470×142</span>
+              <h3 class="feature-card__title">Компактный HUD поверх окон</h3>
+              <p class="feature-card__text">
+                Сворачивайте главное окно в миниатюрный полупрозрачный виджет со скосами 45°:
+                мини-превью камеры, активный жест и живые шкалы <code>Sens</code> и <code>Vol</code> всегда на виду.
+              </p>
+            </div>
+          </article>
+
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">WM_HOTKEY // PAUSE</span>
+              <h3 class="feature-card__title">Глобальная пауза Ctrl+Alt+G</h3>
+              <p class="feature-card__text">
+                Регистрируется на уровне ОС и срабатывает поверх любых программ и браузеров:
+                одно нажатие переводит жесты в янтарный режим паузы, не отключая камеру.
+              </p>
+            </div>
+          </article>
+
+          <article class="feature-card chamfer-box chamfer-box--subtle">
+            <div class="feature-card__inner">
+              <span class="feature-card__tag">DESKTOP // UX</span>
+              <h3 class="feature-card__title">Системный трей и мультимонитор</h3>
+              <p class="feature-card__text">
+                Поддержка нескольких мониторов (<code>MOUSEEVENTF_VIRTUALDESK</code>: все экраны или
+                выбранный дисплей), быстрая смена вебкамеры, работа в трее и опциональный автозапуск с Windows.
+              </p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         СЕКЦИЯ 5: СКАЧИВАНИЕ И ТРЕБОВАНИЯ
+         ========================================================= -->
+    <section class="section section--download" id="download">
+      <div class="container">
+        <div class="download-panel chamfer-box chamfer-box--crimson reveal">
+          <div class="download-panel__inner">
+            <div class="download-panel__left">
+              <span class="mono-tag mono-tag--cyan">● DEPLOY // WINDOWS DESKTOP</span>
+              <h2 class="download-panel__title">Готовы попробовать Gesturing?</h2>
+              <p class="download-panel__desc">
+                Лёгкий десктопный клиент GestureHUD для Windows с мгновенной настройкой зон,
+                встроенной шпаргалкой жестов и сохранением профиля.
+              </p>
+
+              <div class="download-actions">
+                <button
+                  type="button"
+                  id="btn-download-release"
+                  class="hud-btn hud-btn--cyan hud-btn--lg"
+                >
+                  ⬇ Скачать GestureHUD (Windows)
+                </button>
+                <span class="release-pill">Сборка v1.0 · Скоро на GitHub Releases</span>
+              </div>
+            </div>
+
+            <div class="download-panel__right">
+              <div class="req-box">
+                <div class="req-box__title">СИСТЕМНЫЕ ТРЕБОВАНИЯ</div>
+                <ul class="req-list">
+                  <li>
+                    <span class="req-list__key">ОС</span>
+                    <span class="req-list__val">Windows 10 / Windows 11 (64-bit)</span>
+                  </li>
+                  <li>
+                    <span class="req-list__key">Камера</span>
+                    <span class="req-list__val">Любая USB или встроенная вебкамера (от 720p)</span>
+                  </li>
+                  <li>
+                    <span class="req-list__key">Освещение</span>
+                    <span class="req-list__val">Ровный свет на руки спереди, без яркой засветки сзади</span>
+                  </li>
+                  <li>
+                    <span class="req-list__key">Интернет</span>
+                    <span class="req-list__val">Не требуется — 100% локальная работа</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       ФУТЕР И БЛОК СТУДИИ GOYDA DIGITAL STUDIO
+       ========================================================= -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <div class="footer-app-row">
+          <img src="./assets/app-icon.png" alt="Gesturing" width="38" height="38" class="footer-app-icon" />
+          <div>
+            <div class="footer-app-name">GESTURING <span class="footer-app-sub">/ GestureHUD</span></div>
+            <p class="footer-tagline">Киберпанк-интерфейс управления ПК жестами для Windows.</p>
+          </div>
+        </div>
+
+        <!-- Слот под логотип студии: замените простым добавлением website/assets/studio-logo.png -->
+        <div class="footer-studio-card chamfer-box chamfer-box--subtle">
+          <div class="footer-studio-card__inner">
+            <span class="footer-studio-label">РАЗРАБОТАНО В</span>
+            <div class="studio-logo-slot" data-studio-slot>
+              <img
+                class="studio-logo-slot__img"
+                alt="Goyda Digital Studio"
+                hidden
+              />
+              <div class="studio-logo-slot__fallback" aria-label="Goyda Digital Studio">
+                <svg class="studio-mark" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+                  <polygon points="8,1 35,1 35,28 28,35 1,35 1,8" fill="#240202" stroke="#00fdff" stroke-width="1.6" />
+                  <polygon points="10,9 26,9 26,13 14,13 14,23 22,23 22,19 18,19 18,16 26,16 26,27 10,27" fill="#00fdff" />
+                  <rect x="27" y="6" width="3" height="3" fill="#ff1732" />
+                </svg>
+                <span class="studio-fallback-text">
+                  <strong>GOYDA DIGITAL STUDIO</strong>
+                  <small>INTERACTIVE SYSTEMS &amp; TOOLS</small>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-links-col">
+        <div class="footer-col-title">РАЗДЕЛЫ</div>
+        <a href="#simulator">Интерактивный HUD</a>
+        <a href="#gestures">Карта жестов и зон</a>
+        <a href="#science">Научная база</a>
+        <a href="#engineering">Технологии и приватность</a>
+        <a href="#download">Требования и скачивание</a>
+      </div>
+
+      <div class="footer-actions-col">
+        <div class="footer-col-title">СИСТЕМА</div>
+        <button type="button" class="hud-btn hud-btn--ghost hud-btn--sm" data-replay-intro>
+          ↻ Повторить интро
+        </button>
+        <p class="footer-copy">
+          © <span id="footer-year">2026</span> Goyda Digital Studio.<br />
+          Все расчёты выполняются локально на устройстве пользователя.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Модальное окно-заглушка для будущего релиза -->
+  <div
+    id="release-modal"
+    class="modal-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="release-modal-title"
+    hidden
+  >
+    <div class="modal-box chamfer-box chamfer-box--cyan">
+      <div class="modal-box__inner">
+        <div class="modal-head">
+          <span class="mono-tag mono-tag--amber">● RELEASE CHANNEL // STANDBY</span>
+          <button type="button" class="hud-win-btn" id="release-modal-close" aria-label="Закрыть окно">✕</button>
+        </div>
+        <h3 class="modal-title" id="release-modal-title">Публичный релиз GestureHUD готовится</h3>
+        <p class="modal-text">
+          Портативная сборка и установщик Windows (<code>GestureHUD.exe</code>) находятся на финальной
+          стадии подготовки к публикации на GitHub Releases и официальном сайте.
+        </p>
+        <div class="modal-checklist">
+          <div><span class="mono-cyan">✓</span> Полная локальная обработка видео (OpenCV + MediaPipe)</div>
+          <div><span class="mono-cyan">✓</span> Нативный ввод Windows <code>SendInput</code> + <code>Ctrl+Alt+G</code></div>
+          <div><span class="mono-cyan">✓</span> Компактный HUD поверх окон и настройка всех 3 модулей</div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="hud-btn hud-btn--cyan" id="release-modal-ok">Понятно</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модульные vanilla JS скрипты (без сборщиков) -->
+  <script src="./js/preloader.js" defer></script>
+  <script src="./js/hud-simulator.js" defer></script>
+  <script src="./js/gesture-map.js" defer></script>
+  <script src="./js/main.js" defer></script>
+</body>
+</html>
