@@ -293,7 +293,6 @@
   const holdTimeEl = document.getElementById("zone-hold-time");
   const holdFillEl = document.getElementById("zone-hold-fill");
   const holdStatusEl = document.getElementById("zone-hold-status");
-  const replayHoldBtn = document.getElementById("btn-replay-hold");
 
   const musicZoneEl = document.querySelector('[data-zone-id="music"]');
   const docsZoneEl = document.querySelector('[data-zone-id="docs"]');
@@ -472,12 +471,6 @@
   }
   if (padZoneEl) {
     padZoneEl.addEventListener("click", () => renderModule("cursor", true));
-  }
-
-  if (replayHoldBtn) {
-    replayHoldBtn.addEventListener("click", () => {
-      if (currentGesture) runHoldAnimation(currentGesture);
-    });
   }
 
   renderModule("cursor", true);

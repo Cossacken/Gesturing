@@ -726,55 +726,70 @@ main,
 }
 
 /* ==========================================================================
-   STUDIO LOGO SLOT (AUTO-UPGRADES WHEN website/assets/studio-logo.png EXISTS)
+   STUDIO BRANDING (GOYDA DIGITAL STUDIO — kot2.svg ADAPTED TO HUD)
    ========================================================================== */
-.studio-logo-slot {
+.studio-brand-link {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  gap: 12px;
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
 }
 
-.studio-logo-slot__img {
-  max-height: 44px;
-  max-width: 210px;
-  width: auto;
-  height: auto;
+.studio-brand-link:hover {
+  color: var(--cyan);
+}
+
+.studio-logo-svg {
+  width: 44px;
+  height: 46px;
   object-fit: contain;
-}
-
-.studio-logo-slot--compact .studio-logo-slot__img {
-  max-height: 32px;
-  max-width: 170px;
-}
-
-.studio-logo-slot__fallback {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.studio-mark {
   flex-shrink: 0;
-  filter: drop-shadow(0 0 8px rgba(0, 253, 255, 0.26));
+  filter: drop-shadow(0 0 10px rgba(0, 253, 255, 0.35));
+  transition: filter 0.2s ease, transform 0.2s ease;
 }
 
-.studio-fallback-text {
+.studio-brand-link--compact .studio-logo-svg {
+  width: 34px;
+  height: 36px;
+}
+
+.studio-brand-link:hover .studio-logo-svg,
+.footer-studio-card:hover .studio-logo-svg {
+  filter: drop-shadow(0 0 14px rgba(0, 253, 255, 0.72));
+  transform: scale(1.04);
+}
+
+.studio-brand-text {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  gap: 2px;
+  line-height: 1.15;
 }
 
-.studio-fallback-text strong {
+.studio-brand-text strong {
   font-family: var(--font-display);
-  font-size: 0.92rem;
-  letter-spacing: 0.09em;
+  font-size: 0.94rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   color: var(--text-primary);
+  transition: color 0.18s ease;
 }
 
-.studio-fallback-text small {
+.studio-brand-link--compact .studio-brand-text strong {
+  font-size: 0.84rem;
+}
+
+.studio-brand-text small {
   font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.14em;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  color: var(--cyan);
+}
+
+.studio-brand-link:hover .studio-brand-text strong,
+.footer-studio-card:hover .studio-brand-text strong {
   color: var(--cyan);
 }
 
@@ -1116,6 +1131,13 @@ main,
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: opacity 0.16s ease, text-shadow 0.16s ease;
+}
+
+.hud-win-studio:hover {
+  opacity: 1;
+  color: var(--cyan);
+  text-shadow: 0 0 10px rgba(0, 253, 255, 0.55);
 }
 
 .hud-win-bar__right {
@@ -2494,14 +2516,30 @@ main,
 }
 
 .footer-studio-card {
+  display: block;
   max-width: 340px;
+  text-decoration: none;
+}
+
+.footer-studio-card:hover {
+  transform: translateY(-2px);
 }
 
 .footer-studio-card__inner {
-  padding: 13px 16px;
+  padding: 14px 18px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
+}
+
+.footer-copy-link {
+  color: var(--text-secondary);
+  border-bottom: 1px dotted rgba(0, 253, 255, 0.45);
+}
+
+.footer-copy-link:hover {
+  color: var(--cyan);
+  border-bottom-color: var(--cyan);
 }
 
 .footer-studio-label {

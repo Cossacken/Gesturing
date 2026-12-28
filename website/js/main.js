@@ -1,6 +1,5 @@
 /* ==========================================================================
    GESTURING (GestureHUD) — Main UI Controller
-   - Studio logo slot loader (website/assets/studio-logo.png + SVG fallback)
    - Scroll reveal animations
    - Navigation spy & mobile menu
    - Intro replay & Release modal
@@ -8,40 +7,7 @@
 (function () {
   "use strict";
 
-  /* 1. Studio Logo Slot Auto-Upgrade
-     Put website/assets/studio-logo.png in place — both Preloader and Footer
-     slots automatically switch from the SVG fallback badge to the studio PNG. */
-  function initStudioLogoSlots() {
-    const slots = Array.from(document.querySelectorAll("[data-studio-slot]"));
-    if (!slots.length) return;
-
-    const logoSrc = "./assets/studio-logo.png";
-
-    function applyLogoImage(src) {
-      slots.forEach((slot) => {
-        const img = slot.querySelector(".studio-logo-slot__img");
-        const fallback = slot.querySelector(".studio-logo-slot__fallback");
-        if (!img || !fallback) return;
-        img.src = src;
-        img.hidden = false;
-        fallback.hidden = true;
-      });
-    }
-
-    // Check smoothly without throwing console errors if file isn't added yet.
-    const probe = new Image();
-    probe.onload = function () {
-      if (probe.naturalWidth > 0) {
-        applyLogoImage(logoSrc);
-      }
-    };
-    probe.onerror = function () {
-      // Keep crisp vector SVG fallback visible until studio-logo.png is provided.
-    };
-    probe.src = logoSrc;
-  }
-
-  /* 2. Scroll Reveal (respects prefers-reduced-motion) */
+  /* 1. Scroll Reveal (respects prefers-reduced-motion) */
   function initScrollReveal() {
     const elements = Array.from(document.querySelectorAll(".reveal"));
     if (!elements.length) return;
@@ -175,7 +141,6 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
-    initStudioLogoSlots();
     initScrollReveal();
     initNavigation();
     initReplayIntro();

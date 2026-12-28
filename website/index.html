@@ -98,25 +98,25 @@
         </div>
 
         <div class="preloader__footer">
-          <!-- Слот под логотип студии: замените простым добавлением website/assets/studio-logo.png -->
-          <div class="studio-logo-slot studio-logo-slot--compact" data-studio-slot>
+          <a
+            href="https://goydacorp.ru"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="studio-brand-link studio-brand-link--compact"
+            aria-label="Goyda Digital Studio — перейти на goydacorp.ru"
+          >
             <img
-              class="studio-logo-slot__img"
-              alt="Goyda Digital Studio"
-              hidden
+              src="./assets/studio-logo.svg"
+              alt="Логотип Goyda Digital Studio"
+              width="34"
+              height="36"
+              class="studio-logo-svg"
             />
-            <div class="studio-logo-slot__fallback" aria-label="Goyda Digital Studio">
-              <svg class="studio-mark" viewBox="0 0 36 36" width="28" height="28" aria-hidden="true">
-                <polygon points="8,1 35,1 35,28 28,35 1,35 1,8" fill="#240202" stroke="#00fdff" stroke-width="1.6" />
-                <polygon points="10,9 26,9 26,13 14,13 14,23 22,23 22,19 18,19 18,16 26,16 26,27 10,27" fill="#00fdff" />
-                <rect x="27" y="6" width="3" height="3" fill="#ff1732" />
-              </svg>
-              <span class="studio-fallback-text">
-                <strong>GOYDA</strong>
-                <small>DIGITAL STUDIO</small>
-              </span>
-            </div>
-          </div>
+            <span class="studio-brand-text">
+              <strong>GOYDA DIGITAL STUDIO</strong>
+              <small>goydacorp.ru ↗</small>
+            </span>
+          </a>
 
           <span class="preloader__hint">100% LOCAL CV · ZERO CLOUD</span>
         </div>
@@ -235,7 +235,13 @@
               <div class="hud-win-bar">
                 <div class="hud-win-bar__left">
                   <span class="hud-win-badge">● GESTURING</span>
-                  <span class="hud-win-studio">Goyda Digital Studio</span>
+                  <a
+                    href="https://goydacorp.ru"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hud-win-studio"
+                    title="Перейти на сайт goydacorp.ru"
+                  >Goyda Digital Studio</a>
                 </div>
                 <div class="hud-win-bar__right">
                   <span class="hud-status-pill" id="sim-mode-pill">CURSOR</span>
@@ -480,14 +486,6 @@
                     <span class="mono-tag mono-tag--crimson" id="detail-badge">ENABLE_MOUSE</span>
                     <h3 class="gesture-detail__title" id="detail-title">Активация курсора</h3>
                   </div>
-                  <button
-                    type="button"
-                    class="hud-btn hud-btn--ghost hud-btn--sm"
-                    id="btn-replay-hold"
-                    title="Повторить анимацию удержания"
-                  >
-                    ▶ Симулировать
-                  </button>
                 </div>
 
                 <p class="gesture-detail__desc" id="detail-desc"></p>
@@ -959,30 +957,31 @@
           </div>
         </div>
 
-        <!-- Слот под логотип студии: замените простым добавлением website/assets/studio-logo.png -->
-        <div class="footer-studio-card chamfer-box chamfer-box--subtle">
+        <!-- Блок студии Goyda Digital Studio со ссылкой на goydacorp.ru -->
+        <a
+          href="https://goydacorp.ru"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="footer-studio-card chamfer-box chamfer-box--subtle"
+          aria-label="Разработано в Goyda Digital Studio — перейти на goydacorp.ru"
+        >
           <div class="footer-studio-card__inner">
             <span class="footer-studio-label">РАЗРАБОТАНО В</span>
-            <div class="studio-logo-slot" data-studio-slot>
+            <div class="studio-brand-link">
               <img
-                class="studio-logo-slot__img"
-                alt="Goyda Digital Studio"
-                hidden
+                src="./assets/studio-logo.svg"
+                alt="Логотип Goyda Digital Studio"
+                width="44"
+                height="46"
+                class="studio-logo-svg"
               />
-              <div class="studio-logo-slot__fallback" aria-label="Goyda Digital Studio">
-                <svg class="studio-mark" viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
-                  <polygon points="8,1 35,1 35,28 28,35 1,35 1,8" fill="#240202" stroke="#00fdff" stroke-width="1.6" />
-                  <polygon points="10,9 26,9 26,13 14,13 14,23 22,23 22,19 18,19 18,16 26,16 26,27 10,27" fill="#00fdff" />
-                  <rect x="27" y="6" width="3" height="3" fill="#ff1732" />
-                </svg>
-                <span class="studio-fallback-text">
-                  <strong>GOYDA DIGITAL STUDIO</strong>
-                  <small>INTERACTIVE SYSTEMS &amp; TOOLS</small>
-                </span>
-              </div>
+              <span class="studio-brand-text">
+                <strong>GOYDA DIGITAL STUDIO</strong>
+                <small>goydacorp.ru ↗</small>
+              </span>
             </div>
           </div>
-        </div>
+        </a>
       </div>
 
       <div class="footer-links-col">
@@ -1000,7 +999,8 @@
           ↻ Повторить интро
         </button>
         <p class="footer-copy">
-          © <span id="footer-year">2026</span> Goyda Digital Studio.<br />
+          © <span id="footer-year">2026</span>
+          <a href="https://goydacorp.ru" target="_blank" rel="noopener noreferrer" class="footer-copy-link">Goyda Digital Studio</a>.<br />
           Все расчёты выполняются локально на устройстве пользователя.
         </p>
       </div>
