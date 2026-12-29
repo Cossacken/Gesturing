@@ -2401,14 +2401,51 @@ main,
   gap: 14px;
 }
 
+.download-meta-row {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 .release-pill {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--amber);
   background: rgba(120, 82, 0, 0.34);
   border: 1px solid rgba(250, 204, 21, 0.45);
   padding: 6px 12px;
   border-radius: 6px;
+}
+
+.release-pill--live {
+  color: var(--cyan);
+  background: rgba(10, 14, 22, 0.78);
+  border-color: rgba(0, 253, 255, 0.45);
+}
+
+.download-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(10, 14, 22, 0.72);
+  border: 1px solid rgba(250, 204, 21, 0.32);
+  border-left: 3px solid var(--amber);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.download-note strong {
+  color: var(--amber);
+}
+
+.download-note em {
+  color: var(--text-primary);
+  font-style: normal;
+  font-weight: 600;
 }
 
 .req-box {
@@ -2585,75 +2622,6 @@ main,
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-muted);
-}
-
-/* ==========================================================================
-   RELEASE MODAL
-   ========================================================================== */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 5000;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgba(10, 2, 2, 0.82);
-  backdrop-filter: blur(8px);
-}
-
-.modal-overlay[hidden] {
-  display: none;
-}
-
-.modal-box {
-  --cut: 20px;
-  --chamfer-bg: rgba(36, 2, 2, 0.98);
-  width: min(100%, 490px);
-}
-
-.modal-box__inner {
-  padding: 22px 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.modal-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.modal-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.32rem;
-  font-weight: 800;
-}
-
-.modal-text {
-  margin: 0;
-  font-size: 0.94rem;
-  color: var(--text-secondary);
-}
-
-.modal-checklist {
-  background: rgba(10, 14, 22, 0.8);
-  border: 1px solid rgba(0, 253, 255, 0.26);
-  border-radius: 8px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  font-size: 0.86rem;
-  color: var(--text-secondary);
-}
-
-.modal-foot {
-  display: flex;
-  justify-content: flex-end;
-  padding-top: 4px;
 }
 
 /* ==========================================================================

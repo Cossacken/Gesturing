@@ -2,7 +2,7 @@
    GESTURING (GestureHUD) — Main UI Controller
    - Scroll reveal animations
    - Navigation spy & mobile menu
-   - Intro replay & Release modal
+   - Intro replay & live GitHub Release metadata
    ========================================================================== */
 (function () {
   "use strict";
@@ -98,43 +98,41 @@
     });
   }
 
-  /* 5. Release Stub Modal */
-  function initReleaseModal() {
-    const openBtn = document.getElementById("btn-download-release");
-    const modal = document.getElementById("release-modal");
-    const closeBtn = document.getElementById("release-modal-close");
-    const okBtn = document.getElementById("release-modal-ok");
+  /* 4. Live GitHub Release Metadata (auto-updates version & file size) */
+  function initLatestReleaseMeta() {
+    const pill = document.getElementById("release-meta-pill");
+    const downloadLink = document.getElementById("btn-download-release");
+    if (!pill || !window.fetch) return;
 
-    if (!openBtn || !modal) return;
+    const apiUrl = "https://api.github.com/repos/Cossacken/Gesturing/releases/latest";
 
-    function openModal() {
-      modal.hidden = false;
-      document.body.classList.add("is-modal-open");
-      if (okBtn) okBtn.focus();
-    }
+    window
+      .fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data || !data.tag_name) return;
+        const assets = Array.isArray(data.assets) ? data.assets : [];
+        const zipAsset =
+          assets.find((a) => /GestureHUD.*\.zip$/i.test(a.name)) ||
+          assets.find((a) => /\.zip$|\.exe$/i.test(a.name));
 
-    function closeModal() {
-      modal.hidden = true;
-      document.body.classList.remove("is-modal-open");
-      openBtn.focus();
-    }
+        const parts = ["● " + data.tag_name, "Portable ZIP"];
+        if (zipAsset && typeof zipAsset.size === "number" && zipAsset.size > 0) {
+          const mb = (zipAsset.size / (1024 * 1024)).toFixed(1);
+          parts.push(mb + " МБ");
+        }
+        pill.textContent = parts.join(" · ");
 
-    openBtn.addEventListener("click", openModal);
-    if (closeBtn) closeBtn.addEventListener("click", closeModal);
-    if (okBtn) okBtn.addEventListener("click", closeModal);
-
-    modal.addEventListener("click", (e) => {
-      if (e.target === modal) closeModal();
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !modal.hidden) {
-        closeModal();
-      }
-    });
+        if (downloadLink && zipAsset && zipAsset.browser_download_url) {
+          downloadLink.href = zipAsset.browser_download_url;
+        }
+      })
+      .catch(() => {
+        // Keep static verified fallback metadata silently when offline
+      });
   }
 
-  /* 6. Footer Year */
+  /* 5. Footer Year */
   function initFooterYear() {
     const el = document.getElementById("footer-year");
     if (el) el.textContent = String(new Date().getFullYear());
@@ -144,7 +142,7 @@
     initScrollReveal();
     initNavigation();
     initReplayIntro();
-    initReleaseModal();
+    initLatestReleaseMeta();
     initFooterYear();
   });
 })();
